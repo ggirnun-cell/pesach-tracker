@@ -1,0 +1,512 @@
+// ============================================================
+// Pesach Supplies Tracker - Main Application
+// ============================================================
+
+const CATEGORIES = [
+    { id: 'frozen', label: 'Frozen & Refrigerator', cssClass: 'cat-frozen' },
+    { id: 'dry', label: 'Dry Goods & Pantry', cssClass: 'cat-dry' },
+    { id: 'produce', label: 'Fruits & Vegetables', cssClass: 'cat-produce' },
+    { id: 'dairy', label: 'Dairy', cssClass: 'cat-dairy' },
+    { id: 'meat', label: 'Meat, Chicken & Fish', cssClass: 'cat-meat' },
+    { id: 'spices', label: 'Spices & Seasonings', cssClass: 'cat-spices' },
+    { id: 'beverages', label: 'Beverages', cssClass: 'cat-beverages' },
+    { id: 'seder', label: 'Seder & Yom Tov', cssClass: 'cat-seder' },
+    { id: 'household', label: 'Paper Goods, Cleaning & Household', cssClass: 'cat-household' },
+];
+
+// Default items organized into proper categories (cleaned up from spreadsheet)
+const DEFAULT_ITEMS = {
+    frozen: [
+        'Dorot Basil', 'Dorot Garlic', 'Eggs', 'Frozen Broccoli',
+        'Frozen Cauliflower', 'Ice Cream', 'Ices', "Rich's Whip"
+    ],
+    dry: [
+        'Almond Butter', 'Almond Flour', 'Almond Milk', 'Apple Juice (boxes)',
+        'Apricots', 'Assorted Chips and Bissli', 'Avocado Oil',
+        'Baking Powder', 'Baking Soda', 'BBQ Sauce',
+        'Borscht', 'Brown Sugar (light and dark)', 'Cake Meal',
+        'Candy/Nosh', 'Cans of Diced Tomatoes', 'Chocolate',
+        'Chocolate Chips', 'Chocolate Pudding', 'Cocoa Powder',
+        'Coconut', 'Coffee (Decaf and Regular)', "Confectioner's Sugar",
+        'Consomme Powder', 'Cooking Spray', 'Crackers', 'Craisins',
+        'Cranberry Sauce', 'Dried Dates', 'Duck Sauce', 'EVOO',
+        'Fake Soy Sauce/Coconut Aminos', 'Farfel', 'Graham Cracker Crust',
+        'Ground/Chopped Walnuts', 'Hearts of Palm', 'Ketchup',
+        'Lady Fingers (apple kugel)', 'Lemon Juice', 'Lime Juice',
+        'Manischewitz Coffee Cake', 'Matzoh', 'Matzoh Meal',
+        'Mayonnaise', 'Olives', 'Panko Crumbs', 'Pickles',
+        'Pizza/Tomato Sauce', 'Pizza Crust', 'Potato Starch',
+        'Preserves - Strawberry & Apricot', 'Prunes', 'Quinoa',
+        'Regular Oil', 'Sauces (garlic mayo, spicy mayo, etc.)',
+        'Shnitzel Crumbs', 'Silan', 'Slivered Almonds', 'Soup Bags',
+        'Sugar', 'Sweetener Packets', 'Tea Bags', 'Tomato Paste',
+        'Tuna', 'Vanilla Pudding', '2 Cans Mandarin Oranges'
+    ],
+    produce: [
+        'Sweet Potatoes', 'Apples (green and red)', 'Arugula', 'Avocado',
+        'Bananas', 'Beets', 'Blueberries', 'Brussels Sprouts',
+        'Butternut Squash', 'Cabbage (green and purple)', 'Carrots',
+        'Cauliflower', 'Celery', 'Cilantro', 'Cucumbers', 'Curly Parsley',
+        'Dill', 'Eggplants', 'Garlic', 'Grapes', 'Horseradish Root',
+        'Jalapenos', 'Kale', 'Leeks', 'Lemons', 'Melon', 'Mushrooms (large)',
+        'Onions', 'Oranges', 'Parsnip', 'Peppers', 'Potatoes', 'Radishes',
+        'Romaine', 'Rutabaga', 'Scallions', 'Spaghetti Squash',
+        'Strawberries', 'Tomatoes', 'Turnip', 'Zucchini'
+    ],
+    dairy: [
+        'American Cheese', 'Assorted Cheeses', 'Butter', 'Cottage Cheese',
+        'Cream Cheese', 'Feta', 'Milk', 'Shredded Cheese', 'Sour Cream',
+        'String Cheese', 'Yogurt'
+    ],
+    meat: [
+        'Liver (1 container)', 'Large Salami', 'Turkey Breast',
+        'Breast of Veal with pocket and flap (2, 4-5 lb)',
+        'Fillet Salmon - skin off (2)', 'French Roasts 5 lb (2)',
+        'Deli Turkey (2 packages)', 'Kielbasa (2 packages)',
+        'Pastrami (2 packages)', 'Dark Chicken Cutlets (2 trays)',
+        'Chuck Roast 5 lb (2)', 'Chopped Meat (3 family packages)',
+        'Chicken Wings - Erev Shabbos (3 trays)',
+        'Chicken Bottoms for Soup (3 trays)', 'Chicken Cutlets (6 bags)',
+        'Meat for Yapchik (6 lb)', 'Gefilte Fish (6 rolls)',
+        'Tuna Steaks (8)', 'Chicken Nuggets', 'Chopped Liver',
+        'Corned Beef 5 lb (deckle or second cut brisket)',
+        'Hamburgers', 'Hot Dogs',
+        'Short Ribs for Seder Night', 'Skirt Steak', 'Strip Steak',
+        'Tilapia/Moroccan Salmon'
+    ],
+    spices: [
+        'Balsamic Vinegar', 'Cayenne', 'Cinnamon', 'Cumin', 'Garlic Powder',
+        'Onion Powder', 'Paprika', 'Pepper', 'Salt', 'Spices (assorted)',
+        'Vanilla Extract', 'Vanilla Sugar', 'White Vinegar'
+    ],
+    beverages: [
+        'Orange Juice', 'Grape Juice', 'Dr. Browns Soda', 'Seltzer',
+        'Cases of Water Bottles (large and small)',
+        'Water Bottles - NOT KIRKLAND',
+        'Wine', 'Tequila/Vodka'
+    ],
+    seder: [
+        'Afikomen Bag', 'Bechers', 'Benchers', 'Havdalah Candle',
+        'Kittel', 'Matches', 'Matzoh Cover', 'Scissors', 'Seder Plate',
+        'Shabbos Lights', 'Sharpie Markers', 'Tape',
+        'Hard Plastic - Amazon', 'Yahrzeit Candles'
+    ],
+    household: [
+        'Advil', 'Allergy Meds', 'Aluminum Foil', 'Aluminum Pans',
+        'Body Wash', 'Broom', 'Clorox Wipes',
+        'Cold Cups with Lids (for Zaidy and Iced Coffee)',
+        'Dish Soap', 'Disposable Tablecloths', 'Epipen', 'Games',
+        'Garbage Bags', 'Gloves', 'Hot Cups with Lids', 'Laundry Detergent',
+        'Listerine', 'Mop', 'Multi-purpose Liquid Cleaner',
+        'Neigel Vasser Cups', 'Parchment Paper', 'Plastic Cutlery',
+        'Plastic Plates, Bowls, Serving Pieces', 'Q-tips',
+        'Shabbos Sponges', 'Shabbos Napkins', 'Shampoo', 'Straws',
+        'Suntan Lotion', 'Tea Lights', 'Tissues', 'Toilet Paper',
+        'Toothbrushes', 'Toothpaste', 'Tylenol', 'Vaseline', 'Windex'
+    ]
+};
+
+// ---- State ----
+let currentYear = new Date().getFullYear();
+let allData = {}; // { year: { categoryId: [ { name, bought, additional, leftover, notes } ] } }
+
+// ---- Init ----
+document.addEventListener('DOMContentLoaded', () => {
+    loadFromStorage();
+    initYearSelector();
+    initCategoryDropdowns();
+    loadYearData();
+});
+
+function loadFromStorage() {
+    const saved = localStorage.getItem('pesachTracker');
+    if (saved) {
+        allData = JSON.parse(saved);
+    }
+}
+
+function saveToStorage() {
+    localStorage.setItem('pesachTracker', JSON.stringify(allData));
+}
+
+function initYearSelector() {
+    const sel = document.getElementById('yearSelect');
+    const thisYear = new Date().getFullYear();
+    for (let y = thisYear + 1; y >= thisYear - 5; y--) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        if (y === thisYear) opt.selected = true;
+        sel.appendChild(opt);
+    }
+    currentYear = thisYear;
+}
+
+function initCategoryDropdowns() {
+    const catFilter = document.getElementById('categoryFilter');
+    const catAdd = document.getElementById('newItemCategory');
+    CATEGORIES.forEach(cat => {
+        const opt1 = document.createElement('option');
+        opt1.value = cat.id;
+        opt1.textContent = cat.label;
+        catFilter.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = cat.id;
+        opt2.textContent = cat.label;
+        catAdd.appendChild(opt2);
+    });
+}
+
+// ---- Data Management ----
+function getYearData() {
+    if (!allData[currentYear]) {
+        allData[currentYear] = {};
+    }
+    // Fill in any missing categories (e.g. newly added ones)
+    CATEGORIES.forEach(cat => {
+        if (!allData[currentYear][cat.id]) {
+            allData[currentYear][cat.id] = (DEFAULT_ITEMS[cat.id] || []).map(name => ({
+                name,
+                bought: 0,
+                additional: 0,
+                leftover: 0,
+                notes: ''
+            }));
+        }
+    });
+    return allData[currentYear];
+}
+
+function loadYearData() {
+    currentYear = parseInt(document.getElementById('yearSelect').value);
+    render();
+}
+
+// ---- Rendering ----
+function render() {
+    const data = getYearData();
+    const container = document.getElementById('categoriesContainer');
+    container.innerHTML = '';
+
+    const filterCat = document.getElementById('categoryFilter').value;
+    const searchTerm = document.getElementById('searchBox').value.toLowerCase().trim();
+
+    let totalItems = 0;
+    let totalBought = 0;
+    let totalTracked = 0;
+
+    CATEGORIES.forEach(cat => {
+        if (filterCat !== 'all' && filterCat !== cat.id) return;
+
+        let items = data[cat.id] || [];
+        if (searchTerm) {
+            items = items.filter(item => item.name.toLowerCase().includes(searchTerm));
+        }
+        if (items.length === 0 && searchTerm) return;
+
+        totalItems += items.length;
+        items.forEach(item => {
+            if (item.bought > 0 || item.additional > 0) totalBought++;
+            if (item.leftover > 0 || item.bought > 0) totalTracked++;
+        });
+
+        const section = document.createElement('div');
+        section.className = 'category-section';
+        section.dataset.category = cat.id;
+
+        section.innerHTML = `
+            <div class="category-header ${cat.cssClass}" onclick="toggleCategory('${cat.id}')">
+                <span>
+                    ${cat.label}
+                    <span class="item-count">(${items.length} items)</span>
+                </span>
+                <span class="toggle-icon" id="toggle-${cat.id}">▼</span>
+            </div>
+            <div class="category-body" id="body-${cat.id}">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:30px"></th>
+                            <th>Item</th>
+                            <th class="num-col">Bought</th>
+                            <th class="num-col">Added Mid-Pesach</th>
+                            <th class="num-col">Total</th>
+                            <th class="num-col">Left Over</th>
+                            <th class="num-col">Used</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="items-${cat.id}">
+                        ${items.map((item, idx) => renderItemRow(cat.id, item, idx)).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        container.appendChild(section);
+    });
+
+    updateSummary(totalItems, totalBought, totalTracked);
+}
+
+function renderItemRow(catId, item, idx) {
+    const total = (item.bought || 0) + (item.additional || 0);
+    const used = total - (item.leftover || 0);
+    const leftoverClass = item.leftover > 0 ? 'leftover-positive' : (item.leftover === 0 && total > 0 ? 'leftover-zero' : '');
+
+    return `
+        <tr>
+            <td>
+                <button class="delete-btn" onclick="deleteItem('${catId}', ${idx})" title="Remove item">×</button>
+            </td>
+            <td class="item-name">${escapeHtml(item.name)}</td>
+            <td class="num-cell">
+                <input type="number" min="0" value="${item.bought || 0}"
+                    onchange="updateField('${catId}', ${idx}, 'bought', this.value)">
+            </td>
+            <td class="num-cell">
+                <input type="number" min="0" value="${item.additional || 0}"
+                    onchange="updateField('${catId}', ${idx}, 'additional', this.value)">
+            </td>
+            <td class="calculated">${total}</td>
+            <td class="num-cell">
+                <input type="number" min="0" value="${item.leftover || 0}"
+                    onchange="updateField('${catId}', ${idx}, 'leftover', this.value)">
+            </td>
+            <td class="calculated used">${total > 0 ? used : ''}</td>
+            <td>
+                <input type="text" class="notes-input" value="${escapeHtml(item.notes || '')}"
+                    onchange="updateField('${catId}', ${idx}, 'notes', this.value)"
+                    placeholder="notes...">
+            </td>
+        </tr>
+    `;
+}
+
+function updateSummary(totalItems, totalBought, totalTracked) {
+    const bar = document.getElementById('summaryBar');
+    bar.innerHTML = `
+        <div class="summary-item">
+            <span class="summary-dot" style="background:#1a237e"></span>
+            <strong>${totalItems}</strong> total items
+        </div>
+        <div class="summary-item">
+            <span class="summary-dot" style="background:#4caf50"></span>
+            <strong>${totalBought}</strong> items purchased
+        </div>
+        <div class="summary-item">
+            <span class="summary-dot" style="background:#ff9800"></span>
+            <strong>${totalItems - totalBought}</strong> still to buy
+        </div>
+    `;
+}
+
+// ---- Interactions ----
+function updateField(catId, idx, field, value) {
+    const data = getYearData();
+    if (field === 'notes') {
+        data[catId][idx][field] = value;
+    } else {
+        data[catId][idx][field] = Math.max(0, parseInt(value) || 0);
+    }
+    saveToStorage();
+
+    // Update calculated cells in the same row without full re-render
+    const item = data[catId][idx];
+    const total = (item.bought || 0) + (item.additional || 0);
+    const used = total - (item.leftover || 0);
+    const tbody = document.getElementById(`items-${catId}`);
+    if (tbody) {
+        const row = tbody.rows[idx];
+        if (row) {
+            row.cells[4].textContent = total;
+            row.cells[6].textContent = total > 0 ? used : '';
+        }
+    }
+
+    showToast('Saved', 'success');
+}
+
+function toggleCategory(catId) {
+    const body = document.getElementById(`body-${catId}`);
+    const icon = document.getElementById(`toggle-${catId}`);
+    body.classList.toggle('collapsed');
+    icon.parentElement.classList.toggle('collapsed');
+}
+
+function filterCategory() {
+    render();
+}
+
+function addNewItem() {
+    const nameInput = document.getElementById('newItemName');
+    const catSelect = document.getElementById('newItemCategory');
+    const name = nameInput.value.trim();
+    if (!name) {
+        showToast('Please enter an item name', 'error');
+        return;
+    }
+
+    const catId = catSelect.value;
+    const data = getYearData();
+    if (!data[catId]) data[catId] = [];
+
+    // Check for duplicates
+    if (data[catId].some(item => item.name.toLowerCase() === name.toLowerCase())) {
+        showToast('Item already exists in this category', 'error');
+        return;
+    }
+
+    data[catId].push({ name, bought: 0, additional: 0, leftover: 0, notes: '' });
+    saveToStorage();
+    nameInput.value = '';
+    render();
+    showToast(`Added "${name}" to ${CATEGORIES.find(c => c.id === catId).label}`, 'success');
+}
+
+function deleteItem(catId, idx) {
+    const data = getYearData();
+    const name = data[catId][idx].name;
+    if (confirm(`Remove "${name}" from the list?`)) {
+        data[catId].splice(idx, 1);
+        saveToStorage();
+        render();
+        showToast(`Removed "${name}"`, 'success');
+    }
+}
+
+function saveData() {
+    saveToStorage();
+    showToast('All data saved!', 'success');
+}
+
+function resetQuantities() {
+    if (!confirm('Reset all quantities (bought, additional, leftover) to 0 for ' + currentYear + '? Item names will be kept.')) return;
+    const data = getYearData();
+    Object.keys(data).forEach(catId => {
+        data[catId].forEach(item => {
+            item.bought = 0;
+            item.additional = 0;
+            item.leftover = 0;
+            item.notes = '';
+        });
+    });
+    saveToStorage();
+    render();
+    showToast('Quantities reset', 'success');
+}
+
+// ---- Excel Export ----
+function exportToExcel() {
+    const data = getYearData();
+    const wb = XLSX.utils.book_new();
+
+    // Summary sheet
+    const summaryRows = [
+        ['Pesach Supplies Summary - ' + currentYear],
+        [],
+        ['Category', 'Item', 'Bought', 'Added Mid-Pesach', 'Total', 'Left Over', 'Used', 'Notes']
+    ];
+
+    CATEGORIES.forEach(cat => {
+        const items = data[cat.id] || [];
+        items.forEach(item => {
+            const total = (item.bought || 0) + (item.additional || 0);
+            const used = total - (item.leftover || 0);
+            summaryRows.push([
+                cat.label,
+                item.name,
+                item.bought || 0,
+                item.additional || 0,
+                total,
+                item.leftover || 0,
+                total > 0 ? used : 0,
+                item.notes || ''
+            ]);
+        });
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(summaryRows);
+
+    // Set column widths
+    ws['!cols'] = [
+        { wch: 30 }, // Category
+        { wch: 40 }, // Item
+        { wch: 10 }, // Bought
+        { wch: 16 }, // Added
+        { wch: 10 }, // Total
+        { wch: 12 }, // Left Over
+        { wch: 10 }, // Used
+        { wch: 25 }, // Notes
+    ];
+
+    XLSX.utils.book_append_sheet(wb, ws, 'All Items');
+
+    // Individual category sheets
+    CATEGORIES.forEach(cat => {
+        const items = data[cat.id] || [];
+        if (items.length === 0) return;
+
+        const rows = [
+            [cat.label + ' - Pesach ' + currentYear],
+            [],
+            ['Item', 'Bought', 'Added Mid-Pesach', 'Total', 'Left Over', 'Used', 'Notes']
+        ];
+
+        items.forEach(item => {
+            const total = (item.bought || 0) + (item.additional || 0);
+            const used = total - (item.leftover || 0);
+            rows.push([
+                item.name,
+                item.bought || 0,
+                item.additional || 0,
+                total,
+                item.leftover || 0,
+                total > 0 ? used : 0,
+                item.notes || ''
+            ]);
+        });
+
+        const catWs = XLSX.utils.aoa_to_sheet(rows);
+        catWs['!cols'] = [
+            { wch: 40 }, { wch: 10 }, { wch: 16 }, { wch: 10 }, { wch: 12 }, { wch: 10 }, { wch: 25 }
+        ];
+        XLSX.utils.book_append_sheet(wb, catWs, cat.label.substring(0, 31));
+    });
+
+    // Shopping list sheet (items with 0 bought)
+    const shoppingRows = [
+        ['Shopping List - Pesach ' + currentYear],
+        [],
+        ['Category', 'Item']
+    ];
+    CATEGORIES.forEach(cat => {
+        const items = (data[cat.id] || []).filter(i => (i.bought || 0) === 0 && (i.additional || 0) === 0);
+        items.forEach(item => {
+            shoppingRows.push([cat.label, item.name]);
+        });
+    });
+    const shopWs = XLSX.utils.aoa_to_sheet(shoppingRows);
+    shopWs['!cols'] = [{ wch: 30 }, { wch: 40 }];
+    XLSX.utils.book_append_sheet(wb, shopWs, 'Shopping List');
+
+    XLSX.writeFile(wb, `Pesach_Supplies_${currentYear}.xlsx`);
+    showToast('Excel file downloaded!', 'success');
+}
+
+// ---- Utilities ----
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+function showToast(msg, type) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = 'toast show ' + (type || '');
+    clearTimeout(toast._timeout);
+    toast._timeout = setTimeout(() => {
+        toast.className = 'toast';
+    }, 2000);
+}
