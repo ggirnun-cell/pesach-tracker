@@ -6,11 +6,17 @@
     <title>Pesach Supplies Tracker</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 </head>
 <body>
     <header>
         <h1>🍷 Pesach Supplies Tracker</h1>
         <div class="header-actions">
+            <span id="syncStatus" class="sync-status disconnected" onclick="openSyncModal()" title="Click to configure sync">
+                <span class="sync-dot"></span>
+                <span class="sync-label">Offline</span>
+            </span>
             <button id="exportBtn" onclick="exportToExcel()">📊 Export to Excel</button>
             <button id="saveBtn" onclick="saveData()">💾 Save</button>
             <button id="resetBtn" onclick="resetQuantities()">🔄 Reset Quantities</button>
@@ -41,6 +47,57 @@
     <div id="categoriesContainer"></div>
 
     <div id="toast" class="toast"></div>
+
+    <!-- Sync Settings Modal -->
+    <div id="syncModal" class="modal-overlay" onclick="closeSyncModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2>Sync Settings</h2>
+                <button class="modal-close" onclick="closeSyncModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="syncSetupView">
+                    <p class="setup-instructions">To sync between devices, you need a free Firebase project. <a href="https://console.firebase.google.com" target="_blank">Create one here</a>, then:</p>
+                    <ol class="setup-steps">
+                        <li>Create a new project (any name)</li>
+                        <li>Go to <strong>Build → Realtime Database → Create Database</strong></li>
+                        <li>Choose any location, select <strong>"Start in test mode"</strong></li>
+                        <li>Go to <strong>Project Settings</strong> (gear icon) → <strong>Your apps</strong> → click the <strong>&lt;/&gt;</strong> (web) icon</li>
+                        <li>Register the app (any name), then copy the <code>firebaseConfig</code> object and paste it below</li>
+                    </ol>
+
+                    <label for="firebaseConfigInput">Firebase Config (paste the whole object):</label>
+                    <textarea id="firebaseConfigInput" rows="8" placeholder='{
+  apiKey: "AIza...",
+  authDomain: "your-project.firebaseapp.com",
+  databaseURL: "https://your-project-default-rtdb.firebaseio.com",
+  projectId: "your-project",
+  storageBucket: "your-project.appspot.com",
+  messagingSenderId: "123456789",
+  appId: "1:123:web:abc123"
+}'></textarea>
+
+                    <label for="syncCodeInput">Family Sync Code:</label>
+                    <input type="text" id="syncCodeInput" placeholder="e.g. girnung" maxlength="30">
+                    <p class="hint">Use the same code on all your devices to keep them in sync.</p>
+
+                    <div class="modal-actions">
+                        <button class="btn-connect" onclick="connectSync()">Connect</button>
+                    </div>
+                </div>
+
+                <div id="syncConnectedView" style="display:none">
+                    <div class="connected-info">
+                        <p>Status: <strong style="color:#2e7d32">Connected & Syncing</strong></p>
+                        <p>Sync Code: <strong id="connectedSyncCode"></strong></p>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-disconnect" onclick="disconnectSync()">Disconnect</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script src="app.js"></script>
 </body>

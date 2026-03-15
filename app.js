@@ -109,6 +109,10 @@ const DEFAULT_ITEMS = {
 // ---- State ----
 let currentYear = new Date().getFullYear();
 let allData = {}; // { year: { categoryId: [ { name, bought, additional, leftover, notes } ] } }
+let firebaseDb = null;
+let firebaseListener = null;
+let syncCode = null;
+let ignoreNextFirebaseUpdate = false;
 
 // ---- Init ----
 document.addEventListener('DOMContentLoaded', () => {
@@ -116,6 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initYearSelector();
     initCategoryDropdowns();
     loadYearData();
+    tryAutoConnectSync();
 });
 
 function loadFromStorage() {
@@ -127,6 +132,7 @@ function loadFromStorage() {
 
 function saveToStorage() {
     localStorage.setItem('pesachTracker', JSON.stringify(allData));
+    pushToFirebase();
 }
 
 function initYearSelector() {
@@ -509,4 +515,194 @@ function showToast(msg, type) {
     toast._timeout = setTimeout(() => {
         toast.className = 'toast';
     }, 2000);
+}
+
+// ============================================================
+// Firebase Sync
+// ============================================================
+
+function parseFirebaseConfig(raw) {
+    try {
+        // Try JSON parse first
+        return JSON.parse(raw);
+    } catch (e) {
+        // Handle JS object format (unquoted keys)
+        try {
+            const cleaned = raw
+                .replace(/\/\/.*$/gm, '')     // remove comments
+                .replace(/,\s*}/g, '}')       // remove trailing commas
+                .replace(/(\w+)\s*:/g, '"$1":') // quote keys
+                .replace(/'/g, '"');           // single to double quotes
+            return JSON.parse(cleaned);
+        } catch (e2) {
+            return null;
+        }
+    }
+}
+
+function getSyncRef() {
+    if (!firebaseDb || !syncCode) return null;
+    return firebaseDb.ref('pesach/' + syncCode);
+}
+
+function pushToFirebase() {
+    const ref = getSyncRef();
+    if (!ref) return;
+    ignoreNextFirebaseUpdate = true;
+    ref.set(allData).then(() => {
+        ignoreNextFirebaseUpdate = false;
+    }).catch(err => {
+        ignoreNextFirebaseUpdate = false;
+        console.error('Firebase push error:', err);
+    });
+}
+
+function updateSyncStatus(connected) {
+    const el = document.getElementById('syncStatus');
+    if (connected) {
+        el.className = 'sync-status connected';
+        el.querySelector('.sync-label').textContent = 'Synced';
+    } else {
+        el.className = 'sync-status disconnected';
+        el.querySelector('.sync-label').textContent = 'Offline';
+    }
+}
+
+function connectToFirebase(config, code) {
+    // Disconnect existing
+    disconnectFirebase();
+
+    try {
+        const app = firebase.initializeApp(config, 'pesachSync');
+        firebaseDb = firebase.database(app);
+        syncCode = code.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+
+        // Save config for auto-reconnect
+        localStorage.setItem('pesachFirebaseConfig', JSON.stringify(config));
+        localStorage.setItem('pesachSyncCode', syncCode);
+
+        // Listen for changes
+        const ref = getSyncRef();
+        firebaseListener = ref.on('value', snapshot => {
+            if (ignoreNextFirebaseUpdate) return;
+            const remoteData = snapshot.val();
+            if (remoteData) {
+                allData = remoteData;
+                localStorage.setItem('pesachTracker', JSON.stringify(allData));
+                render();
+            }
+        });
+
+        // Push current data if remote is empty
+        ref.once('value', snapshot => {
+            if (!snapshot.val() && Object.keys(allData).length > 0) {
+                pushToFirebase();
+            }
+        });
+
+        updateSyncStatus(true);
+        return true;
+    } catch (err) {
+        console.error('Firebase connect error:', err);
+        return false;
+    }
+}
+
+function disconnectFirebase() {
+    if (firebaseListener && getSyncRef()) {
+        getSyncRef().off('value', firebaseListener);
+    }
+    firebaseListener = null;
+
+    // Delete the Firebase app instance if it exists
+    try {
+        const app = firebase.app('pesachSync');
+        app.delete();
+    } catch (e) {
+        // App doesn't exist, that's fine
+    }
+
+    firebaseDb = null;
+    syncCode = null;
+    updateSyncStatus(false);
+}
+
+function tryAutoConnectSync() {
+    const savedConfig = localStorage.getItem('pesachFirebaseConfig');
+    const savedCode = localStorage.getItem('pesachSyncCode');
+    if (savedConfig && savedCode) {
+        try {
+            const config = JSON.parse(savedConfig);
+            connectToFirebase(config, savedCode);
+        } catch (e) {
+            console.error('Auto-connect failed:', e);
+        }
+    }
+}
+
+// ---- Sync Modal UI ----
+
+function openSyncModal() {
+    const modal = document.getElementById('syncModal');
+    modal.classList.add('open');
+
+    if (firebaseDb && syncCode) {
+        document.getElementById('syncSetupView').style.display = 'none';
+        document.getElementById('syncConnectedView').style.display = 'block';
+        document.getElementById('connectedSyncCode').textContent = syncCode;
+    } else {
+        document.getElementById('syncSetupView').style.display = 'block';
+        document.getElementById('syncConnectedView').style.display = 'none';
+
+        // Pre-fill if saved
+        const savedConfig = localStorage.getItem('pesachFirebaseConfig');
+        const savedCode = localStorage.getItem('pesachSyncCode');
+        if (savedConfig) {
+            document.getElementById('firebaseConfigInput').value = savedConfig;
+        }
+        if (savedCode) {
+            document.getElementById('syncCodeInput').value = savedCode;
+        }
+    }
+}
+
+function closeSyncModal(event) {
+    if (event && event.target !== event.currentTarget) return;
+    document.getElementById('syncModal').classList.remove('open');
+}
+
+function connectSync() {
+    const configRaw = document.getElementById('firebaseConfigInput').value.trim();
+    const code = document.getElementById('syncCodeInput').value.trim();
+
+    if (!configRaw) {
+        showToast('Please paste your Firebase config', 'error');
+        return;
+    }
+    if (!code) {
+        showToast('Please enter a sync code', 'error');
+        return;
+    }
+
+    const config = parseFirebaseConfig(configRaw);
+    if (!config || !config.databaseURL) {
+        showToast('Invalid config - make sure it includes databaseURL', 'error');
+        return;
+    }
+
+    const success = connectToFirebase(config, code);
+    if (success) {
+        showToast('Connected! Syncing data...', 'success');
+        closeSyncModal();
+    } else {
+        showToast('Failed to connect - check your config', 'error');
+    }
+}
+
+function disconnectSync() {
+    disconnectFirebase();
+    localStorage.removeItem('pesachFirebaseConfig');
+    localStorage.removeItem('pesachSyncCode');
+    showToast('Disconnected from sync', 'success');
+    closeSyncModal();
 }
