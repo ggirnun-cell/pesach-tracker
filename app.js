@@ -785,6 +785,23 @@ function connectToFirebase(config, code) {
             }
         });
 
+        // Migrate old data format (stored at root instead of /data)
+        const rootRef = getSyncRef();
+        rootRef.once('value', snapshot => {
+            const rootData = snapshot.val();
+            if (rootData && !rootData.data && !rootData.categories) {
+                // Old format: year data at root level — migrate to /data
+                console.log('Migrating old Firebase data format...');
+                allData = rootData;
+                localStorage.setItem('pesachTracker', JSON.stringify(allData));
+                // Move to new structure
+                rootRef.set({ data: rootData, categories: CATEGORIES }).then(() => {
+                    console.log('Migration complete');
+                    render();
+                });
+            }
+        });
+
         // Push current data if remote is empty
         dataRef.once('value', snapshot => {
             if (!snapshot.val() && Object.keys(allData).length > 0) {
