@@ -32,6 +32,7 @@
             <input type="text" id="newItemName" placeholder="New item name...">
             <select id="newItemCategory"></select>
             <button onclick="addNewItem()">+ Add Item</button>
+            <button onclick="openAddCategoryModal()" class="add-cat-btn">+ Category</button>
         </div>
         <div class="filter-section">
             <label for="categoryFilter">Filter:</label>
@@ -47,6 +48,27 @@
     <div id="categoriesContainer"></div>
 
     <div id="toast" class="toast"></div>
+
+    <!-- Add Category Modal -->
+    <div id="categoryModal" class="modal-overlay" onclick="closeCategoryModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2>Add New Category</h2>
+                <button class="modal-close" onclick="closeCategoryModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <label for="newCategoryName">Category Name:</label>
+                <input type="text" id="newCategoryName" placeholder="e.g. Baking Supplies">
+
+                <label>Color:</label>
+                <div class="color-picker" id="colorPicker"></div>
+
+                <div class="modal-actions">
+                    <button class="btn-connect" onclick="addNewCategory()">Add Category</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Sync Settings Modal -->
     <div id="syncModal" class="modal-overlay" onclick="closeSyncModal(event)">

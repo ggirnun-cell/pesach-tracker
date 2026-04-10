@@ -2,17 +2,49 @@
 // Pesach Supplies Tracker - Main Application
 // ============================================================
 
-const CATEGORIES = [
-    { id: 'frozen', label: 'Frozen & Refrigerator', cssClass: 'cat-frozen' },
-    { id: 'dry', label: 'Dry Goods & Pantry', cssClass: 'cat-dry' },
-    { id: 'produce', label: 'Fruits & Vegetables', cssClass: 'cat-produce' },
-    { id: 'dairy', label: 'Dairy', cssClass: 'cat-dairy' },
-    { id: 'meat', label: 'Meat, Chicken & Fish', cssClass: 'cat-meat' },
-    { id: 'spices', label: 'Spices & Seasonings', cssClass: 'cat-spices' },
-    { id: 'beverages', label: 'Beverages', cssClass: 'cat-beverages' },
-    { id: 'seder', label: 'Seder & Yom Tov', cssClass: 'cat-seder' },
-    { id: 'household', label: 'Paper Goods, Cleaning & Household', cssClass: 'cat-household' },
+const DEFAULT_CATEGORIES = [
+    { id: 'frozen', label: 'Frozen & Refrigerator', color: '#e3f2fd', textColor: '#0d47a1' },
+    { id: 'dry', label: 'Dry Goods & Pantry', color: '#fff8e1', textColor: '#e65100' },
+    { id: 'produce', label: 'Fruits & Vegetables', color: '#e8f5e9', textColor: '#1b5e20' },
+    { id: 'dairy', label: 'Dairy', color: '#fce4ec', textColor: '#880e4f' },
+    { id: 'meat', label: 'Meat, Chicken & Fish', color: '#fbe9e7', textColor: '#bf360c' },
+    { id: 'spices', label: 'Spices & Seasonings', color: '#fff3e0', textColor: '#bf360c' },
+    { id: 'beverages', label: 'Beverages', color: '#e0f7fa', textColor: '#006064' },
+    { id: 'seder', label: 'Seder & Yom Tov', color: '#ede7f6', textColor: '#4a148c' },
+    { id: 'household', label: 'Paper Goods, Cleaning & Household', color: '#f3e5f5', textColor: '#6a1b9a' },
 ];
+
+// Category color options for new categories
+const CATEGORY_COLORS = [
+    { bg: '#e3f2fd', text: '#0d47a1' },  // Blue
+    { bg: '#fff8e1', text: '#e65100' },  // Amber
+    { bg: '#e8f5e9', text: '#1b5e20' },  // Green
+    { bg: '#fce4ec', text: '#880e4f' },  // Pink
+    { bg: '#fbe9e7', text: '#bf360c' },  // Deep Orange
+    { bg: '#fff3e0', text: '#e65100' },  // Orange
+    { bg: '#e0f7fa', text: '#006064' },  // Cyan
+    { bg: '#ede7f6', text: '#4a148c' },  // Purple
+    { bg: '#f3e5f5', text: '#6a1b9a' },  // Light Purple
+    { bg: '#e8eaf6', text: '#1a237e' },  // Indigo
+    { bg: '#f1f8e9', text: '#33691e' },  // Light Green
+    { bg: '#fafafa', text: '#424242' },  // Grey
+];
+
+let CATEGORIES = [];
+
+function loadCategories() {
+    const saved = localStorage.getItem('pesachCategories');
+    if (saved) {
+        CATEGORIES = JSON.parse(saved);
+    } else {
+        CATEGORIES = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+    }
+}
+
+function saveCategories() {
+    localStorage.setItem('pesachCategories', JSON.stringify(CATEGORIES));
+    pushCategoriesToFirebase();
+}
 
 // Default items organized into proper categories (cleaned up from spreadsheet)
 const DEFAULT_ITEMS = {
@@ -116,6 +148,7 @@ let ignoreNextFirebaseUpdate = false;
 
 // ---- Init ----
 document.addEventListener('DOMContentLoaded', () => {
+    loadCategories();
     loadFromStorage();
     initYearSelector();
     initCategoryDropdowns();
@@ -149,8 +182,21 @@ function initYearSelector() {
 }
 
 function initCategoryDropdowns() {
+    refreshCategoryDropdowns();
+}
+
+function refreshCategoryDropdowns() {
     const catFilter = document.getElementById('categoryFilter');
     const catAdd = document.getElementById('newItemCategory');
+
+    // Preserve current selection
+    const filterVal = catFilter.value;
+    const addVal = catAdd.value;
+
+    // Clear existing options (keep "All" in filter)
+    while (catFilter.options.length > 1) catFilter.remove(1);
+    catAdd.innerHTML = '';
+
     CATEGORIES.forEach(cat => {
         const opt1 = document.createElement('option');
         opt1.value = cat.id;
@@ -162,6 +208,68 @@ function initCategoryDropdowns() {
         opt2.textContent = cat.label;
         catAdd.appendChild(opt2);
     });
+
+    // Restore selection
+    if (filterVal) catFilter.value = filterVal;
+    if (addVal) catAdd.value = addVal;
+}
+
+// ---- Category Management ----
+let selectedColorIdx = 0;
+
+function openAddCategoryModal() {
+    document.getElementById('categoryModal').classList.add('open');
+    document.getElementById('newCategoryName').value = '';
+    selectedColorIdx = 0;
+    renderColorPicker();
+}
+
+function closeCategoryModal(event) {
+    if (event && event.target !== event.currentTarget) return;
+    document.getElementById('categoryModal').classList.remove('open');
+}
+
+function renderColorPicker() {
+    const picker = document.getElementById('colorPicker');
+    picker.innerHTML = CATEGORY_COLORS.map((c, i) =>
+        `<div class="color-swatch ${i === selectedColorIdx ? 'selected' : ''}"
+              style="background:${c.bg}; border-color:${i === selectedColorIdx ? c.text : 'transparent'}"
+              onclick="selectColor(${i})"></div>`
+    ).join('');
+}
+
+function selectColor(idx) {
+    selectedColorIdx = idx;
+    renderColorPicker();
+}
+
+function addNewCategory() {
+    const nameInput = document.getElementById('newCategoryName');
+    const name = nameInput.value.trim();
+    if (!name) {
+        showToast('Please enter a category name', 'error');
+        return;
+    }
+
+    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    if (CATEGORIES.some(c => c.id === id)) {
+        showToast('A category with that name already exists', 'error');
+        return;
+    }
+
+    const color = CATEGORY_COLORS[selectedColorIdx];
+    CATEGORIES.push({
+        id,
+        label: name,
+        color: color.bg,
+        textColor: color.text
+    });
+
+    saveCategories();
+    refreshCategoryDropdowns();
+    render();
+    closeCategoryModal();
+    showToast(`Added category "${name}"`, 'success');
 }
 
 // ---- Data Management ----
@@ -221,8 +329,11 @@ function render() {
         section.className = 'category-section';
         section.dataset.category = cat.id;
 
+        const catColor = cat.color || '#f5f5f5';
+        const catTextColor = cat.textColor || '#333';
+
         section.innerHTML = `
-            <div class="category-header ${cat.cssClass}" onclick="toggleCategory('${cat.id}')">
+            <div class="category-header" style="background:${catColor};color:${catTextColor}" onclick="toggleCategory('${cat.id}')">`
                 <span>
                     ${cat.label}
                     <span class="item-count">(${items.length} items)</span>
@@ -540,13 +651,13 @@ function parseFirebaseConfig(raw) {
     }
 }
 
-function getSyncRef() {
+function getSyncRef(path) {
     if (!firebaseDb || !syncCode) return null;
-    return firebaseDb.ref('pesach/' + syncCode);
+    return firebaseDb.ref('pesach/' + syncCode + (path ? '/' + path : ''));
 }
 
 function pushToFirebase() {
-    const ref = getSyncRef();
+    const ref = getSyncRef('data');
     if (!ref) return;
     ignoreNextFirebaseUpdate = true;
     ref.set(allData).then(() => {
@@ -554,6 +665,14 @@ function pushToFirebase() {
     }).catch(err => {
         ignoreNextFirebaseUpdate = false;
         console.error('Firebase push error:', err);
+    });
+}
+
+function pushCategoriesToFirebase() {
+    const ref = getSyncRef('categories');
+    if (!ref) return;
+    ref.set(CATEGORIES).catch(err => {
+        console.error('Firebase categories push error:', err);
     });
 }
 
@@ -581,9 +700,9 @@ function connectToFirebase(config, code) {
         localStorage.setItem('pesachFirebaseConfig', JSON.stringify(config));
         localStorage.setItem('pesachSyncCode', syncCode);
 
-        // Listen for changes
-        const ref = getSyncRef();
-        firebaseListener = ref.on('value', snapshot => {
+        // Listen for data changes
+        const dataRef = getSyncRef('data');
+        firebaseListener = dataRef.on('value', snapshot => {
             if (ignoreNextFirebaseUpdate) return;
             const remoteData = snapshot.val();
             if (remoteData) {
@@ -593,10 +712,27 @@ function connectToFirebase(config, code) {
             }
         });
 
+        // Listen for category changes
+        const catRef = getSyncRef('categories');
+        catRef.on('value', snapshot => {
+            const remoteCats = snapshot.val();
+            if (remoteCats && Array.isArray(remoteCats)) {
+                CATEGORIES = remoteCats;
+                localStorage.setItem('pesachCategories', JSON.stringify(CATEGORIES));
+                refreshCategoryDropdowns();
+                render();
+            }
+        });
+
         // Push current data if remote is empty
-        ref.once('value', snapshot => {
+        dataRef.once('value', snapshot => {
             if (!snapshot.val() && Object.keys(allData).length > 0) {
                 pushToFirebase();
+            }
+        });
+        catRef.once('value', snapshot => {
+            if (!snapshot.val() && CATEGORIES.length > 0) {
+                pushCategoriesToFirebase();
             }
         });
 
@@ -609,8 +745,11 @@ function connectToFirebase(config, code) {
 }
 
 function disconnectFirebase() {
-    if (firebaseListener && getSyncRef()) {
-        getSyncRef().off('value', firebaseListener);
+    if (firebaseListener && getSyncRef('data')) {
+        getSyncRef('data').off('value', firebaseListener);
+    }
+    if (getSyncRef('categories')) {
+        getSyncRef('categories').off('value');
     }
     firebaseListener = null;
 

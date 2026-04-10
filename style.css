@@ -117,6 +117,39 @@ header h1 {
     background: #283593;
 }
 
+.add-cat-btn {
+    background: #5c6bc0 !important;
+}
+
+.add-cat-btn:hover {
+    background: #3f51b5 !important;
+}
+
+.color-picker {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+.color-swatch {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: all 0.15s;
+}
+
+.color-swatch:hover {
+    transform: scale(1.1);
+}
+
+.color-swatch.selected {
+    border-color: #333;
+    box-shadow: 0 0 0 2px white, 0 0 0 4px #333;
+}
+
 .filter-section {
     display: flex;
     gap: 8px;
