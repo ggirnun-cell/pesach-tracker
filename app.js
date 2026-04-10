@@ -333,7 +333,7 @@ function render() {
         const catTextColor = cat.textColor || '#333';
 
         section.innerHTML = `
-            <div class="category-header" style="background:${catColor};color:${catTextColor}" onclick="toggleCategory('${cat.id}')">`
+            <div class="category-header" style="background:${catColor};color:${catTextColor}" onclick="toggleCategory('${cat.id}')">
                 <span>
                     ${cat.label}
                     <span class="item-count">(${items.length} items)</span>
