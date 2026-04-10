@@ -611,6 +611,67 @@ function exportToExcel() {
     showToast('Excel file downloaded!', 'success');
 }
 
+// ---- Data Export/Import ----
+function exportData() {
+    const exportObj = {
+        data: allData,
+        categories: CATEGORIES
+    };
+    const json = JSON.stringify(exportObj);
+    navigator.clipboard.writeText(json).then(() => {
+        showToast('Data copied to clipboard! Paste it on your other device.', 'success');
+    }).catch(() => {
+        // Fallback: show in a prompt
+        prompt('Copy this data:', json);
+    });
+}
+
+function openImportModal() {
+    document.getElementById('importModal').classList.add('open');
+    document.getElementById('importDataInput').value = '';
+}
+
+function closeImportModal(event) {
+    if (event && event.target !== event.currentTarget) return;
+    document.getElementById('importModal').classList.remove('open');
+}
+
+function importData() {
+    const raw = document.getElementById('importDataInput').value.trim();
+    if (!raw) {
+        showToast('Please paste data first', 'error');
+        return;
+    }
+    try {
+        const imported = JSON.parse(raw);
+        if (imported.data) {
+            allData = imported.data;
+            localStorage.setItem('pesachTracker', JSON.stringify(allData));
+        }
+        if (imported.categories && Array.isArray(imported.categories)) {
+            CATEGORIES = imported.categories;
+            saveCategories();
+            refreshCategoryDropdowns();
+        }
+        render();
+        saveToStorage();
+        closeImportModal();
+        showToast('Data imported successfully!', 'success');
+    } catch (e) {
+        // Try as raw pesachTracker data (backwards compatible)
+        try {
+            allData = JSON.parse(raw);
+            localStorage.setItem('pesachTracker', JSON.stringify(allData));
+            render();
+            saveToStorage();
+            closeImportModal();
+            showToast('Data imported successfully!', 'success');
+        } catch (e2) {
+            showToast('Invalid data format', 'error');
+        }
+    }
+}
+
 // ---- Utilities ----
 function escapeHtml(str) {
     const div = document.createElement('div');

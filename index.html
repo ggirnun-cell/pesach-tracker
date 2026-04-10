@@ -17,9 +17,11 @@
                 <span class="sync-dot"></span>
                 <span class="sync-label">Offline</span>
             </span>
-            <button id="exportBtn" onclick="exportToExcel()">📊 Export to Excel</button>
+            <button id="exportBtn" onclick="exportToExcel()">📊 Excel</button>
             <button id="saveBtn" onclick="saveData()">💾 Save</button>
-            <button id="resetBtn" onclick="resetQuantities()">🔄 Reset Quantities</button>
+            <button onclick="exportData()">📤 Export Data</button>
+            <button onclick="openImportModal()">📥 Import Data</button>
+            <button id="resetBtn" onclick="resetQuantities()">🔄 Reset</button>
         </div>
     </header>
 
@@ -48,6 +50,23 @@
     <div id="categoriesContainer"></div>
 
     <div id="toast" class="toast"></div>
+
+    <!-- Import Data Modal -->
+    <div id="importModal" class="modal-overlay" onclick="closeImportModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2>Import Data</h2>
+                <button class="modal-close" onclick="closeImportModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="setup-instructions">Paste the data you exported from another device:</p>
+                <textarea id="importDataInput" rows="10" placeholder="Paste exported data here..."></textarea>
+                <div class="modal-actions">
+                    <button class="btn-connect" onclick="importData()">Import</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Add Category Modal -->
     <div id="categoryModal" class="modal-overlay" onclick="closeCategoryModal(event)">
